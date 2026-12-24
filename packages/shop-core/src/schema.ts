@@ -8,7 +8,7 @@ const indexes: Partial<Record<SyncedTable, Record<string, string[]>>> = {
   installments: { contract: ['contract_id'] },
   contract_events: { contract: ['contract_id'] },
   contract_adjustments: { contract: ['contract_id'] },
-  payments: { contract: ['contract_id'], customer: ['customer_id'], reverses: ['reverses_payment_id'] },
+  payments: { contract: ['contract_id'], customer: ['customer_id'], reverses: ['reverses_payment_id'], recent: ['occurred_at'] },
   payment_allocations: { payment: ['payment_id'], contract: ['contract_id'] },
   customer_credit_entries: { customer: ['customer_id'], payment: ['payment_id'] },
   installment_balances: { contract: ['contract_id'] },
