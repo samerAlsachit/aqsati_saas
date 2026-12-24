@@ -5,14 +5,21 @@ import type { Stack } from './stack.js';
  * Fills a shop directly in the database: every customer has one contract of 12
  * installments and `paid` payments. For size and speed only, never for rules.
  */
-export async function fillWithCustomers(stack: Stack, shop: SeededTenant, customers: number, { paid = 10, assigned = 0 } = {}): Promise<{ rows: number }> {
+export async function fillWithCustomers(stack: Stack, shop: SeededTenant, customers: number, options: { paid?: number; assigned?: number } = {}): Promise<{ rows: number }> {
+  // Several transactions, as an import would do. One with a million rows would be a test of something else.
+  let rows = 0;
+  for (let from = 1; from <= customers; from += 1_000) rows += await fillBatch(stack, shop, from, Math.min(from + 999, customers), options);
+  return { rows };
+}
+
+async function fillBatch(stack: Stack, shop: SeededTenant, from: number, to: number, { paid = 10, assigned = 0 }: { paid?: number; assigned?: number }): Promise<number> {
   return asTenantOwner(stack.owner, shop.id, async (client) => {
     let rows = 0;
     const insert = async (sql: string, params: unknown[] = []) => {
       rows += (await client.query(sql, params)).rowCount ?? 0;
     };
     const t = `'${shop.id}'::uuid`;
-    await client.query(`CREATE TEMP TABLE made ON COMMIT DROP AS SELECT n, uuidv7() AS customer_id, uuidv7() AS contract_id FROM generate_series(1, ${customers}) n`);
+    await client.query(`CREATE TEMP TABLE made ON COMMIT DROP AS SELECT n, uuidv7() AS customer_id, uuidv7() AS contract_id FROM generate_series(${from}, ${to}) n`);
     await client.query(`CREATE TEMP TABLE made_installments ON COMMIT DROP AS SELECT m.*, seq, uuidv7() AS installment_id, uuidv7() AS payment_id FROM made m, generate_series(1, 12) seq`);
     await insert(`INSERT INTO customers (tenant_id, id, full_name, address) SELECT ${t}, customer_id,
       (ARRAY['أحمد','محمد','علي','حسين','زينب','فاطمة','كاروان','شیرین','مصطفى','نور'])[1 + n % 10] || ' ' ||
@@ -30,6 +37,6 @@ export async function fillWithCustomers(stack: Stack, shop: SeededTenant, custom
       FROM made_installments WHERE seq <= ${paid}`, [shop.branchId, shop.shop1.cashBoxId, shop.shop1.deviceId, shop.users.cashier.id]);
     await insert(`INSERT INTO payment_allocations SELECT ${t}, uuidv7(), payment_id, installment_id, contract_id, customer_id, 83250, 'IQD' FROM made_installments WHERE seq <= ${paid}`);
     if (assigned) await insert(`INSERT INTO collector_assignments (tenant_id, id, customer_id, collector_user_id) SELECT ${t}, uuidv7(), customer_id, $1 FROM made WHERE n <= ${assigned}`, [shop.users.collector1.id]);
-    return { rows };
+    return rows;
   });
 }

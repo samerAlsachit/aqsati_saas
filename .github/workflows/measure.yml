@@ -14,7 +14,7 @@ concurrency:
 jobs:
   volume:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -31,8 +31,15 @@ jobs:
           pnpm sync:up
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:58080/probes/liveness > /dev/null && exit 0; sleep 1; done
           exit 1
-      - run: pnpm measure
+      - run: pnpm measure 2>&1 | tee measure.log
+        shell: bash
         env: { CUSTOMERS: 20000 }
+      - name: Results
+        if: always()
+        run: |
+          # One note on the run's page, where the log itself needs an account.
+          text=$(sed 's/\x1b\[[0-9;]*m//g' measure.log | grep -E '^> |Error|FAIL' | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice::$text"
       - name: What failed
         if: failure()
         run: |

@@ -2,13 +2,13 @@ import { statSync } from 'node:fs';
 import path from 'node:path';
 import { createCustomer, createPayment, customerDetail, customerPayments, loadContract, openLocalDatabase, queueState, recentPayments, searchCustomers } from '@aqsati/shop-core';
 import { expect, it } from 'vitest';
-import { actor, seedTenant, startStack, TestDevice } from '../support/stack.js';
+import { actor, seedTenant, startStack, TestDevice, waitFor } from '../support/stack.js';
 import { fillWithCustomers } from '../support/volume.js';
 
 // `CUSTOMERS=20000 pnpm measure` is the size of the requirement and takes several minutes.
 const customers = Number(process.env.CUSTOMERS ?? 2_000);
 
-const report = (line: string) => console.log(process.env.GITHUB_ACTIONS ? `::notice::${line}` : line);
+const report = (line: string) => console.log(`> ${line}`);
 
 /** The slowest of many calls matters to the person who waits. */
 async function timed(name: string, times: number, work: (i: number) => Promise<unknown>): Promise<number> {
@@ -34,13 +34,15 @@ it(`a shop with ${customers} customers`, async () => {
   let device = await TestDevice.open(stack, shop.shop1);
   let started = performance.now();
   // Includes the replication into PowerSync, which a real shop does not wait for.
-  await device.sync(25 * 60_000);
+  await device.online();
+  await waitFor(async () => (await device.rows<{ n: number }>('SELECT count(*) AS n FROM payment_allocations'))[0]!.n === customers * 10, 'the whole shop', 40 * 60_000);
   report(`first sync with replication: ${seconds(started)}`);
   await device.close();
 
   device = await TestDevice.open(stack, shop.shop2);
   started = performance.now();
-  await device.sync(25 * 60_000);
+  await device.online();
+  await device.db.waitForFirstSync(AbortSignal.timeout(20 * 60_000));
   report(`first sync: ${seconds(started)}`);
   expect((await device.rows<{ n: number }>('SELECT count(*) AS n FROM payments'))[0]!.n).toBe(customers * 10);
   const file = path.join(device.directory, `${device.info.deviceId}.db`);
@@ -74,4 +76,4 @@ it(`a shop with ${customers} customers`, async () => {
   report(`upload of those 40 operations and the answer: ${seconds(started)}`);
   await device.close();
   await stack.close();
-}, 40 * 60_000);
+}, 55 * 60_000);
