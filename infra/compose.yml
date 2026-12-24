@@ -6,7 +6,9 @@ services:
     command:
       - postgres
       - -cwal_level=logical
-      - -cmax_slot_wal_keep_size=1GB
+      # PowerSync's storage is on this server too, so its first copy of a large shop writes gigabytes
+      # here. Under a low limit the copy is cancelled, starts again and never ends (risks.md, R7).
+      - -cmax_slot_wal_keep_size=8GB
       - -cshared_buffers=64MB
       - -cmax_connections=60
     environment:
