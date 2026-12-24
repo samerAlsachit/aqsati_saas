@@ -13,7 +13,7 @@
     "dev:init": "node tools/dev/dist/init.js",
     "db:up": "docker compose -f infra/compose.yml up -d --wait postgres",
     "db:migrate": "node tools/dev/dist/db-migrate.js",
-    "sync:up": "docker compose -f infra/compose.yml --profile sync up -d powersync",
+    "sync:up": "docker compose -f infra/compose.yml --profile sync up -d --wait powersync",
     "stack:down": "docker compose -f infra/compose.yml --profile sync down",
     "auth:dev": "node tools/dev/dist/serve-auth.js",
     "test:db": "vitest run --project db",
@@ -24,7 +24,7 @@
     "app:package:dir": "pnpm --filter @aqsati/shop package:dir",
     "app:package": "pnpm --filter @aqsati/shop package",
     "test:electron": "vitest run --project electron",
-    "measure": "vitest run --project measure",
+    "measure": "vitest run --project measure --no-file-parallelism",
     "test:installer": "vitest run --project installer"
   },
   "devDependencies": {
