@@ -305,13 +305,14 @@ erDiagram
     uuid id PK
     uuid contract_id FK
     uuid customer_id FK
-    text type "created, cancelled, returned, rescheduled, early_settled"
+    text type "cancelled, returned, rescheduled, early_settled"
     text reason
     jsonb seen_payment_ids "what the device saw"
     uuid approved_by_user_id FK
   }
   contract_adjustments {
     uuid id PK
+    uuid event_id FK
     uuid contract_id FK
     uuid customer_id FK
     text kind "early_discount, cancel, return, reschedule_out"
@@ -481,7 +482,8 @@ erDiagram
     timestamptz received_at
   }
   rejected_operations {
-    uuid id PK "operation_id"
+    uuid id PK
+    uuid operation_id
     uuid device_id FK
     uuid actor_user_id FK
     uuid collector_user_id FK
@@ -503,7 +505,8 @@ erDiagram
   }
   review_resolutions {
     uuid id PK
-    uuid subject_id FK
+    uuid review_item_id FK "one of the two"
+    uuid rejected_operation_id FK "one of the two"
     text decision
     text note
     uuid resolved_by FK
@@ -566,11 +569,11 @@ erDiagram
 
 | الجدول | الغرض |
 |---|---|
-| `local_counters` | عداد الوصولات والعقود و `device_seq` |
+| `local_state` | عداد الوصولات والعقود و `device_seq`، وفرق الساعة |
 | `local_sessions` | الجلسة الحالية ومحاولات PIN |
 | `local_licence` | الترخيص و `max_seen_time` |
 | `local_cart` | السلة المفتوحة، حتى لا تضيع عند الإغلاق المفاجئ |
 | `file_uploads` | طابور الصور |
-| `customer_search_fts` | فهرس البحث |
+| `customer_search` | فهرس البحث |
 
 `client_operations` جدول insert-only: يُرفع ولا يُحفظ محلياً بعد الرفع.
