@@ -99,7 +99,7 @@ Docker لا يحل مشكلة الرام، فاقتُرح تطبيق ويب (ADR
 1. `pnpm install` ثم `pnpm build` ثم `pnpm dev:init`
 2. `pnpm db:up` ثم `pnpm db:migrate`
 3. في نافذة ثانية تبقى مفتوحة: `pnpm dev:server`
-4. `pnpm sync:up` ثم `pnpm dev:seed`، ويظهر رمزا ربط لحاسبتين.
+4. `pnpm sync:up` ثم `pnpm dev:seed`، ويظهر رمزا ربط لحاسبتين. أسطر `Could not apply checkpoint… Will retry` أثناءه طبيعية.
 5. `pnpm app:package`، ثم شغّل ملف التثبيت من مجلد `release`.
 6. اكتب رمز الحاسبة الأولى، واختر «أبو علي».
 7. ابحث عن «احمد»، ثم سهم للأسفل، ثم Enter ثلاث مرات: اختيار الزبون، وفتح القبض، وتأكيد المبلغ. يظهر رقم الوصل.
