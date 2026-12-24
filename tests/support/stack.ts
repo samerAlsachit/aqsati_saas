@@ -115,6 +115,7 @@ export class TestDevice {
       } catch (error) {
         // The SDK opens its stream again, for example after a new subscription, and drops requests in flight.
         if (signal.aborted || !String(error).includes('before retry')) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 50));
       }
     }
   }
