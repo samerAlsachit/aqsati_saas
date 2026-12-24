@@ -167,6 +167,8 @@ async function insertPayment(tx: OperationTx, contractId: string, amount: bigint
   const paymentId = uuidv7();
   const receiptNo = await tx.nextReceiptNo();
   const collector = tx.device.profile === 'collector' ? await tx.getOptional<{ collector_user_id: string }>('SELECT collector_user_id FROM cash_boxes WHERE id = ?', [cashBoxId]) : null;
+  // Before anything is saved or printed: the money of a collector goes only into their own custody.
+  if (tx.device.profile === 'collector' && !collector?.collector_user_id) throw new LocalOperationError('NO_CASH_BOX');
   await tx.insert('payments', paymentId, {
     customer_id: contract.customerId, contract_id: contractId, branch_id: tx.device.branchId, cash_box_id: cashBoxId, collector_user_id: collector?.collector_user_id ?? null,
     receipt_no: receiptNo, kind: 'payment', method: 'cash', amount_minor: fromMinor(amount), currency: contract.currency,
