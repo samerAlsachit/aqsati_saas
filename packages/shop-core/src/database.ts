@@ -42,12 +42,33 @@ export async function openLocalDatabase(options: OpenOptions): Promise<LocalData
     const [row] = await db.writeLock((connection) => connection.getAll<{ synchronous: number }>('PRAGMA synchronous'));
     if (row?.synchronous !== 2) throw new Error('the local database must run with synchronous=FULL');
     await buildSearchIndex(db);
+    keepLogSmall(db);
     return db;
   } catch (error) {
     // A failed open leaves the SDK without connections to close, and its thread would hold the file.
     await Promise.all(workers.map((worker) => worker.terminate()));
     throw error;
   }
+}
+
+/**
+ * SQLite moves its log into the database during a save, when the log has grown. After a
+ * large download that is seconds of work, and it fell on the first payment of the cashier.
+ * Here it is done right after a download and on opening, on a reading connection, where it
+ * does not hold up a save. It changes nothing about synchronous=FULL.
+ */
+function keepLogSmall(db: LocalDatabase): void {
+  // Without it nothing is lost: SQLite does the same work itself, during a save.
+  const move = () => void db.readLock((connection) => connection.getAll('PRAGMA wal_checkpoint(PASSIVE)')).catch(() => undefined);
+  let downloading = false;
+  db.registerListener({
+    statusChanged: (status) => {
+      const now = status.dataFlowStatus.downloading ?? false;
+      if (downloading && !now) move();
+      downloading = now;
+    },
+  });
+  move();
 }
 
 /**

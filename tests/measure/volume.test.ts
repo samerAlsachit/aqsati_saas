@@ -30,6 +30,11 @@ it(`a shop with ${customers} customers`, async () => {
   await device.db.waitForFirstSync(AbortSignal.timeout(20 * 60_000));
   report(`first sync: ${seconds(started)}`);
   expect((await device.rows<{ n: number }>('SELECT count(*) AS n FROM payments'))[0]!.n).toBe(customers * 10);
+  await device.offline();
+  const [any] = await device.rows<{ id: string }>('SELECT id FROM contracts LIMIT 1');
+  started = performance.now();
+  await createPayment(device.ops, actor(shop.users.cashier), { contractId: any!.id, amount: 250n, cashBoxId: device.info.cashBoxId });
+  report(`the first payment right after the download: ${Math.round(performance.now() - started)}ms`);
   const file = path.join(device.directory, `${device.info.deviceId}.db`);
   await device.db.close();
   report(`database file: ${(statSync(file).size / 2 ** 20).toFixed(0)} MB`);
@@ -57,7 +62,7 @@ it(`a shop with ${customers} customers`, async () => {
 
   started = performance.now();
   await device.sync(120_000);
-  report(`upload of those 40 operations and the answer: ${seconds(started)}`);
+  report(`upload of those 41 operations and the answer: ${seconds(started)}`);
   await device.close();
   await stack.close();
 }, 55 * 60_000);

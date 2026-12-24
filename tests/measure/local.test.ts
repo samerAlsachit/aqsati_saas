@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { customerDetail, customerPayments, loadContract, openLocalDatabase, queueState, recentPayments, searchCustomers } from '@aqsati/shop-core';
+import { createPayment, customerDetail, customerPayments, loadContract, LocalOperations, openLocalDatabase, queueState, recentPayments, searchCustomers } from '@aqsati/shop-core';
 import { expect, it } from 'vitest';
 import { report, texts, timed } from './report.js';
 
@@ -16,14 +16,14 @@ it('searches and opens customers fast in a full database', async () => {
   let db = await openLocalDatabase(options);
   const n = `WITH RECURSIVE n(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM n WHERE n < ${CUSTOMERS})`;
   const seq = `, s(s) AS (SELECT 1 UNION ALL SELECT s + 1 FROM s WHERE s < 12)`;
-  const id = (letter: string, more = '') => `printf('01900000-0000-7000-${letter}%03d-%012d', ${more || 0}, n)`;
+  const id = (letter: string, more = '') => `printf('0190000${letter}-0000-7000-8%03d-%012d', ${more || 0}, n)`;
   const pick = (list: string[], by: string) => `json_extract('${JSON.stringify(list)}', '$[' || (${by} % ${list.length}) || ']')`;
   const name = [
     pick(['أحمد', 'محمد', 'علي', 'حسين', 'زينب', 'فاطمة', 'كاروان', 'شیرین', 'مصطفى', 'نور'], 'n'),
     pick(['عبد الله', 'جاسم', 'كاظم', 'إبراهيم', 'عباس', 'رضا', 'خالد', 'سامي', 'ناصر', 'كريم', 'يوسف'], 'n'),
     pick(['الجبوري', 'العبيدي', 'الربيعي', 'الساعدي', 'التميمي', 'الدليمي', 'الخزرجي', 'الموسوي', 'الزيدي', 'الشمري', 'البياتي', 'الكعبي', 'اللامي'], 'n'),
   ].join(` || ' ' || `);
-  const pad = Object.entries({ tenant_id: 1, branch_id: 2, cash_box_id: 3, operation_id: 4, device_id: 5, actor_user_id: 6 }).map(([c, i]) => `'${c}', printf('01900000-0000-7000-f000-%012d', ${i})`).join(', ');
+  const pad = Object.entries({ tenant_id: 1, branch_id: 2, cash_box_id: 3, operation_id: 4, device_id: 5, actor_user_id: 6 }).map(([c, i]) => `'${c}', printf('0190000f-0000-7000-8000-%012d', ${i})`).join(', ');
   const fill = (table: string, from: string, key: string, json: string) => db.writeTransaction((tx) => tx.execute(`INSERT INTO ps_data__${table} (id, data) ${from.replace('$', `SELECT ${key}, json_object(${json})`)}`));
   const each = `${n} $ FROM n`;
   const all = `${n}${seq} $ FROM n, s`;
@@ -36,6 +36,11 @@ it('searches and opens customers fast in a full database', async () => {
   const time = `strftime('%Y-%m-%dT%H:%M:%fZ', '2026-01-01', '+' || (n + s * 40000) || ' minutes')`;
   await fill('payments', `${all} WHERE s < 11`, id('e', 's'), `${pad}, 'customer_id', ${id('a')}, 'contract_id', ${id('c')}, 'receipt_no', printf('B1-D1-%06d', (n - 1) * 10 + s), 'kind', 'payment', 'method', 'cash', 'amount_minor', 83250, 'currency', 'IQD', 'applied_minor', 83250, 'applied_currency', 'IQD', 'occurred_at', ${time}, 'received_at', ${time}`);
   await fill('payment_allocations', `${all} WHERE s < 11`, id('8', 's'), `'payment_id', ${id('e', 's')}, 'installment_id', ${id('d', 's')}, 'contract_id', ${id('c')}, 'customer_id', ${id('a')}, 'amount_minor', 83250, 'currency', 'IQD'`);
+  const f = (i: number) => `0190000f-0000-7000-8000-${String(i).padStart(12, '0')}`;
+  await db.writeTransaction(async (tx) => {
+    await tx.execute('INSERT INTO ps_data__branches (id, data) VALUES (?, ?)', [f(2), JSON.stringify({ code: 'B1' })]);
+    await tx.execute('INSERT INTO ps_data__devices (id, data) VALUES (?, ?)', [f(5), JSON.stringify({ code: 'D1', branch_id: f(2), profile: 'shop', status: 'active' })]);
+  });
   await db.close();
   report(`database without PowerSync's own copy: ${(statSync(path.join(directory, options.filename)).size / 2 ** 20).toFixed(0)} MB`);
 
@@ -56,6 +61,8 @@ it('searches and opens customers fast in a full database', async () => {
     await timed('recent payments', 20, async () => expect(await recentPayments(db)).toHaveLength(100)),
     await timed('state of the queue', 20, () => queueState(db)),
   ];
+  const ops = new LocalOperations(db, f(5), { appVersion: 'test' });
+  results.push(await timed('save a payment', 40, (i) => createPayment(ops, { userId: f(6), sessionId: f(7) }, { contractId: ids[i]!.id, amount: 250n, cashBoxId: f(3) })));
   for (const p95 of results) expect(p95).toBeLessThan(200);
   await db.close();
   rmSync(directory, { recursive: true, force: true, maxRetries: 5 });
