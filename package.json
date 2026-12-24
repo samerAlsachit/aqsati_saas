@@ -24,6 +24,7 @@
     "app:package:dir": "pnpm --filter @aqsati/shop package:dir",
     "app:package": "pnpm --filter @aqsati/shop package",
     "test:electron": "vitest run --project electron",
+    "measure": "vitest run --project measure",
     "test:installer": "vitest run --project installer"
   },
   "devDependencies": {

@@ -62,9 +62,12 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:58080/probes/liveness > /dev/null && exit 0; sleep 1; done
           exit 1
       - run: pnpm test:db
-      - run: pnpm test:sync
+      - run: pnpm test:sync 2>&1 | tee sync.log
+        shell: bash
       - name: Server logs
         if: failure()
         run: |
+          # Shown on the run's page, where the log itself needs an account.
+          sed 's/\x1b\[[0-9;]*m//g' sync.log | grep -E 'FAIL|Error|×|Unhandled|expected' | sort -u | head -9 | cut -c1-600 | sed 's/^/::error::/' || true
           docker logs --tail 40 aqsati-powersync-1 2>&1 | cut -c1-500
           docker logs --tail 40 aqsati-postgres-1 2>&1

@@ -1,0 +1,40 @@
+# The full size of the requirement: 20,000 customers and 200,000 payments.
+# Runs by hand, and when the measurement itself changes.
+name: measure
+on:
+  workflow_dispatch:
+  push:
+    paths: [tests/measure/**, tests/support/volume.ts, .github/workflows/measure.yml]
+permissions:
+  contents: read
+concurrency:
+  group: measure
+  cancel-in-progress: true
+
+jobs:
+  volume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm dev:init
+      - run: pnpm db:up
+      - run: pnpm db:migrate
+      - name: Start PowerSync
+        run: |
+          (pnpm auth:dev > auth.log 2>&1 &)
+          pnpm sync:up
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:58080/probes/liveness > /dev/null && exit 0; sleep 1; done
+          exit 1
+      - run: pnpm measure
+        env: { CUSTOMERS: 20000 }
+      - name: What failed
+        if: failure()
+        run: |
+          docker ps -a --format '::error::{{.Names}} {{.Status}}'
+          docker logs --tail 5 aqsati-powersync-1 2>&1 | cut -c1-500 | sed 's/^/::error::/'
