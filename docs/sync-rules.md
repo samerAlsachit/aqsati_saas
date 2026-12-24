@@ -6,7 +6,7 @@
 |---|---|---|
 | `shop` | كل زبائن المحل وعقوده ودفعاته ومخزنه وصناديقه من كل الفروع | الكلفة، وأي محل آخر |
 | `shop` مع `can_hold_costs` | ما سبق + جداول الكلفة | أي محل آخر |
-| `collector` | زبائنه المخصصون وما يتبعهم، ودفعاته وعهدته ومراجعاته | باقي الزبائن، المخزن، الكلفة، الورديات |
+| `collector` | زبائنه المخصصون وما يتبعهم، ودفعاته وعهدته ومراجعاته، وصف الـ PIN لجهازه، وأسماء الفروع | باقي الزبائن، المخزن، الكلفة، الورديات |
 
 كلمات المرور والتراخيص وسجل التدقيق ليست في الـ publication أصلاً، فلا يمكن أن تُزامَن بالخطأ.
 
@@ -25,20 +25,47 @@ streams:
     auto_subscribe: true
     queries:
       - SELECT id, tenant_id, code, name FROM branches WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT id, tenant_id, branch_id, code, profile, status FROM devices WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT id, tenant_id, display_name, role, active FROM users WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM cash_boxes WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM customers WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM customer_phones WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM guarantors WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM customer_files WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM customer_notes WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM promises_to_pay WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM collector_assignments WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM entity_changes WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM products WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM product_barcodes WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM product_units WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM purchases WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM purchase_lines WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM stock_counts WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM stock_count_lines WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM stock_movements WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM stock_snapshots WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM exchange_rates WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM contracts WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contract_lines WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM installments WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contract_events WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contract_adjustments WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM adjustment_allocations WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM payments WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM payment_allocations WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM customer_credit_entries WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM installment_balances WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM contract_balances WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM shifts WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM shift_closings WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM shift_closing_counts WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM cash_movements WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM cash_transfers WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM cash_box_balances WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM rejected_operations WHERE tenant_id = auth.parameter('shop_tenant_id')
       - SELECT * FROM review_items WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM review_resolutions WHERE tenant_id = auth.parameter('shop_tenant_id')
 
   shop_costs:
     auto_subscribe: true
@@ -46,7 +73,7 @@ streams:
       - SELECT * FROM purchase_line_costs WHERE tenant_id = auth.parameter('cost_tenant_id')
       - SELECT * FROM contract_line_costs WHERE tenant_id = auth.parameter('cost_tenant_id')
 
-  device_pins:
+  shop_pins:
     auto_subscribe: true
     query: SELECT * FROM device_users WHERE device_id = auth.user_id() AND tenant_id = auth.parameter('shop_tenant_id')
 
@@ -58,38 +85,63 @@ streams:
       - SELECT * FROM customers WHERE id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM customer_phones WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM guarantors WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM customer_files WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM customer_notes WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM promises_to_pay WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM contracts WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contract_lines WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM installments WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contract_events WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contract_adjustments WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM adjustment_allocations WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM payments WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM payment_allocations WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM customer_credit_entries WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM installment_balances WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM contract_balances WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
 
   collector_own:
     auto_subscribe: true
     queries:
+      - SELECT * FROM cash_boxes WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM payments WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM cash_movements WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM cash_transfers WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM cash_box_balances WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM rejected_operations WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
       - SELECT * FROM review_items WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM review_resolutions WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+
+  collector_device:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM device_users WHERE device_id = auth.user_id() AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT id, tenant_id, branch_id, code, profile, status FROM devices WHERE id = auth.user_id() AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT id, tenant_id, code, name FROM branches WHERE tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT id, tenant_id, display_name, role, active FROM users WHERE id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM exchange_rates WHERE tenant_id = auth.parameter('collector_tenant_id')
 ```
 
-الجداول الباقية من مصفوفة [erd.md](erd.md#8-من-يكتب-ماذا) تتبع نفس النمطين.
+المسودة تغطي كل الجداول المتزامنة في مصفوفة [erd.md](erd.md#8-من-يكتب-ماذا).
 
 ### قواعد ثابتة للـ streams
 1. كل استعلام مقيد بـ claim موقّع. claim غير موجود يعني صفر صفوف.
 2. لا `subscription.parameter` ولا `connection.parameter` في أي شرط حماية.
 3. نفس الأولوية لكل البيانات المالية. الأولويات المختلفة تسمح بظهور عقد بدون دفعاته لحظياً.
 4. جدول `payments` يظهر في streamين للمحصّل. الأعمدة متطابقة فيهما، لأن PowerSync يحتفظ بنسخة واحدة لكل `id`.
-5. `users` بأعمدة محددة دائماً، وليس `SELECT *`.
+5. `users` و `devices` بأعمدة محددة دائماً، وليس `SELECT *`.
+6. الجدول الذي يحتاجه المحصّل يجب أن يحمل `customer_id` أو `collector_user_id` على الصف نفسه، لأن PowerSync لا يقسم البيانات بعمود غير موجود.
+7. الكلفة لا تصل بطريق غير مباشر: `rejected_operations.payload` و `review_items.details` تُنظَّف من حقول الكلفة. النسخة الكاملة في `rejected_operation_payloads`، وهي سيرفر فقط.
 
 ### حساب الحدود
 | الجهاز | buckets | نتائج وسيطة |
 |---|---|---|
 | `shop` | 2، أو 3 مع الكلفة، مهما كبر المحل | 0 |
-| `collector` بـ 800 زبون | 801 | 800 |
+| `collector` بـ 800 زبون | 804 | 800 |
 
 الحد الافتراضي 1000 لكل منهما، ونرفعه إلى 2000 (ADR-0010).
 
-**مصدر الأرقام:** المسودة أعلاه تُرجمت بمحرك PowerSync الرسمي (`@powersync/service-sync-rules` 0.45.6) بدون أخطاء، ثم حوكيت بمحلين وتوكنات مختلفة. في نفس المحاكاة: توكن بدون claims لم يستلم أي صف، وparameters مزورة من العميل لم تؤثر، وتخصيص مزروع من محل آخر لم يسرّب شيئاً. هذه محاكاة للمحرك فقط، والاختبار على خدمة حقيقية مع PostgreSQL في المرحلة 1.
+**مصدر الأرقام:** المسودة أعلاه تُرجمت بمحرك PowerSync الرسمي (`@powersync/service-sync-rules` 0.45.6) بدون أخطاء، ثم حوكيت بكل الجداول، بمحلين وفي كل محل محصّلان لكل منهما 800 زبون. في نفس المحاكاة: توكن بدون claims لم يستلم أي صف، وparameters مزورة من العميل لم تؤثر، وتخصيص مزروع من محل آخر لم يسرّب شيئاً، ولم يستلم محصّل أي صف من محصّل آخر. هذه محاكاة للمحرك فقط، والاختبار على خدمة حقيقية مع PostgreSQL في المرحلة 1.
 
 ## 2. الرفع
 
@@ -119,11 +171,12 @@ streams:
 
 | الحالة | كيف يكتشفها السيرفر | ما يُطبق | بند المراجعة |
 |---|---|---|---|
-| محصّلان استلما نفس القسط | أول قسط في التوزيع الفعلي ليس `intended_installment_id` | الدفعتان محفوظتان، والزائد للقسط التالي ثم رصيد دائن | `ALLOCATION_DIFFERS`، ويُنبَّه المدير |
+| محصّلان استلما نفس القسط | التوزيع الفعلي يختلف عن `provisional_split` الذي رآه الجهاز، ولو بجزء | الدفعتان محفوظتان، والزائد للقسط التالي ثم رصيد دائن | `ALLOCATION_DIFFERS`، ويُنبَّه المدير |
 | بيع آخر قطعة من جهازين | الكمية بعد الحركة أقل من صفر | البيعان مقبولان، والكمية سالبة | `NEGATIVE_STOCK` |
 | نفس الـ IMEI بيع مرتين | للقطعة حركة بيع سابقة غير معكوسة | العقدان محفوظان وفعالان، ودفعاتهما تعمل | `DUPLICATE_SERIAL_SALE` على الثاني، أولوية عالية |
 | تعديل زبون من جهازين | مقارنة `effective_at` لكل حقل | الأحدث لكل حقل (ADR-0015) | لا يوجد، والقيمة القديمة في `entity_changes` |
-| دفعة على عقد أُلغي | حالة العقد `cancelled` | الدفعة محفوظة وتدخل الصندوق، بدون توزيع | `PAYMENT_ON_CANCELLED`، أولوية عالية |
+| دفعة على عقد أُلغي (الإلغاء وصل أولاً) | حالة العقد `cancelled` | الدفعة محفوظة وتدخل الصندوق، بدون توزيع | `PAYMENT_ON_CANCELLED`، أولوية عالية |
+| دفعة على عقد أُلغي (الدفعة وصلت أولاً) | الإلغاء يحمل `seen_payment_ids`، وفي السيرفر دفعة ليست فيها | الإلغاء يُطبق، والدفعة وتوزيعها محفوظان | `UNSEEN_PAYMENT_ON_CLOSE`، أولوية عالية |
 
 «الثاني» يعني الثاني **وصولاً** للسيرفر. قد يكون الأول بيعاً في الواقع، ولذلك يعرض البند `occurred_at` للاثنين والقرار للمدير.
 
@@ -133,7 +186,9 @@ streams:
 |---|---|
 | عكس نفس الدفعة من جهازين | الثاني محفوظ بلا أثر على التوزيع، ومراجعة `DOUBLE_REVERSAL` |
 | رقم وصل مكرر (قاعدة منسوخة مثلاً) | الدفعتان محفوظتان، ومراجعة `DUPLICATE_RECEIPT_NO` |
-| إلغاء عقد وهناك دفعة لم تصل بعد | عند وصولها تصير `PAYMENT_ON_CANCELLED` |
+| دفعة متأخرة على عقد `rescheduled` | محفوظة وتدخل الصندوق بدون توزيع، ومراجعة `PAYMENT_ON_RESCHEDULED`. المدير يوجهها للعقد الجديد |
+| دفعة متأخرة على عقد سُدد مبكراً | لا توجد سعة باقية، فتصير رصيداً دائناً، ومراجعة لاختلاف التوزيع |
+| إعادة جدولة أو تسديد مبكر وهناك دفعة لم يرها الجهاز | نفس فحص `seen_payment_ids` ونفس بند المراجعة |
 | إلغاء نفس العقد من جهازين | الثاني يُسجل بلا أثر، ومراجعة |
 | دفعة من محصّل بعد نقل الزبون عنه | تُقبل وتُوزَّع، ومراجعة `COLLECTOR_NOT_ASSIGNED` |
 | دفعة لوردية مغلقة | محفوظة، ومراجعة `LATE_SHIFT_ENTRY` بالفرق |

@@ -247,6 +247,8 @@ erDiagram
   contracts ||--o{ installments : has
   contracts ||--o{ contract_events : has
   contracts ||--o{ contract_adjustments : has
+  contract_adjustments ||--o{ adjustment_allocations : splits
+  installments ||--o{ adjustment_allocations : reduced
   contracts ||--o{ payments : receives
   customers ||--o{ payments : pays
   payments ||--o{ payment_allocations : splits
@@ -305,6 +307,7 @@ erDiagram
     uuid customer_id FK
     text type "created, cancelled, returned, rescheduled, early_settled"
     text reason
+    jsonb seen_payment_ids "what the device saw"
     uuid approved_by_user_id FK
   }
   contract_adjustments {
@@ -331,7 +334,7 @@ erDiagram
     bigint iqd_per_100_usd "locked if cross-currency"
     bigint applied_minor "contract currency"
     text applied_currency
-    uuid intended_installment_id FK
+    jsonb provisional_split "what the device showed"
     uuid reverses_payment_id FK
     text reason
     timestamptz occurred_at
@@ -347,6 +350,15 @@ erDiagram
     bigint amount_minor "signed"
     text currency
   }
+  adjustment_allocations {
+    uuid id PK
+    uuid adjustment_id FK
+    uuid installment_id FK
+    uuid contract_id FK
+    uuid customer_id FK
+    bigint amount_minor
+    text currency
+  }
   customer_credit_entries {
     uuid id PK
     uuid customer_id FK
@@ -359,6 +371,7 @@ erDiagram
     uuid installment_id FK
     uuid customer_id FK
     bigint allocated_minor
+    bigint adjusted_minor
   }
   contract_balances {
     uuid id PK
@@ -374,7 +387,7 @@ erDiagram
 ### حالة العقد
 الحالات `active` و `completed` و `cancelled` و `rescheduled` تُشتق من الأحداث والأرصدة، ويحفظها السيرفر في `base_status`.
 
-**`overdue` لا تُخزن.** تُحسب عند العرض: عقد `active` وفيه قسط ناقص تاريخه قبل اليوم في بغداد. لو خزّناها لصارت خاطئة على جهاز مقطوع يومين.
+**`overdue` لا تُخزن.** تُحسب عند العرض: عقد `active` وفيه قسط له سعة باقية (بعد المدفوع والخصم) وتاريخه قبل اليوم في بغداد. لو خزّناها لصارت خاطئة على جهاز مقطوع يومين.
 
 الإرجاع يعطي حالة `cancelled` مع حدث `returned`، لأن المواصفات تحدد خمس حالات فقط.
 
@@ -388,6 +401,7 @@ erDiagram
   shift_closings ||--o{ shift_closing_counts : counts
   cash_boxes ||--o{ cash_movements : has
   cash_boxes ||--o{ cash_transfers : from_to
+  cash_boxes ||--o{ cash_box_balances : summarized
   shifts ||--o{ payments : during
   cash_boxes {
     uuid id PK
@@ -423,6 +437,15 @@ erDiagram
     text currency
     text note
     uuid reverses_movement_id FK
+    uuid collector_user_id FK "custody box only"
+  }
+  cash_box_balances {
+    uuid id PK
+    uuid cash_box_id FK
+    uuid collector_user_id FK "custody box only"
+    text currency
+    bigint balance_minor
+    bigint upto_server_seq
   }
   cash_transfers {
     uuid id PK
@@ -432,6 +455,7 @@ erDiagram
     text currency
     text kind "collector_handover, safe_drop"
     uuid received_by FK
+    uuid collector_user_id FK "handover only"
   }
 ```
 
@@ -463,7 +487,7 @@ erDiagram
     uuid collector_user_id FK
     text op_type
     text code
-    jsonb payload "full copy"
+    jsonb payload "cost fields removed"
     bool has_money
     timestamptz occurred_at
     timestamptz received_at
@@ -483,10 +507,13 @@ erDiagram
     text decision
     text note
     uuid resolved_by FK
+    uuid collector_user_id FK
   }
   review_items ||--o| review_resolutions : resolved
   rejected_operations ||--o| review_resolutions : resolved
 ```
+
+`rejected_operation_payloads` (سيرفر فقط) يحفظ النسخة الكاملة للعملية المرفوضة، وفيها الكلفة إن وجدت.
 
 `operation_attempts` (سيرفر فقط) يعدّ محاولات العملية الفاشلة بخطأ برمجي.
 
@@ -511,17 +538,19 @@ erDiagram
 | `customer_files` | C | S (`upload_state`) | — | نعم |
 | `collector_assignments` | S (أونلاين فقط) | S | — | نعم |
 | `products`, `product_barcodes`, `product_units` | C | C لكل حقل | أرشفة فقط | نعم، `shop` |
-| `purchases`, `purchase_lines`, `stock_counts` | C | — | — | نعم، `shop` |
+| `purchases`, `purchase_lines`, `stock_counts`, `stock_count_lines` | C | — | — | نعم، `shop` |
 | `purchase_line_costs` | C | — | — | نعم، بالكلفة فقط |
 | `contract_line_costs` | S | — | — | نعم، بالكلفة فقط |
 | **`stock_movements`** | C | — | — | نعم، `shop` |
 | **`contracts`, `contract_lines`, `installments`** | C | — | — | نعم |
 | **`contract_events`, `contract_adjustments`** | C | — | — | نعم |
 | **`payments`** | C | — | — | نعم |
-| **`payment_allocations`, `customer_credit_entries`** | **S** | — | — | نعم |
+| **`payment_allocations`, `adjustment_allocations`, `customer_credit_entries`** | **S** | — | — | نعم |
 | `shifts`, `shift_closings`, `shift_closing_counts` | C | — | — | نعم، `shop` |
 | **`cash_movements`, `cash_transfers`** | C | — | — | نعم |
 | الملخصات (`*_balances`, `*_snapshots`) | S | S | S (إعادة بناء) | نعم |
+| **`exchange_rates`** (معلق على M7) | C | — | — | نعم |
+| `rejected_operation_payloads` | S | — | — | لا |
 | `processed_operations`, `operation_attempts` | S | S | — | لا |
 | `rejected_operations`, `review_items` | S | — | — | نعم |
 | `review_resolutions` | C | — | — | نعم |
