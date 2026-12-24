@@ -1,1 +1,1 @@
-{ "files": [], "references": [{ "path": "packages/money-core" }] }
+{ "files": [], "references": [{ "path": "packages/money-core" }, { "path": "packages/contracts" }, { "path": "packages/shop-core" }, { "path": "tools/dev" }, { "path": "apps/api" }] }

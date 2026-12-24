@@ -77,7 +77,7 @@ describe('allocation properties', () => {
             const a = allocateAdjustment(state, s.amount);
             expect(sum(a.parts.map((p) => p.amount)) + a.unabsorbed).toBe(s.amount);
             state = applyParts(state, a.parts, 'adjusted');
-          } else if (live.length > 0) {
+          } else if (s.kind === 'reverse' && live.length > 0) {
             const [original] = live.splice(s.index % live.length, 1);
             state = applyParts(state, reverseAllocation(original!).parts, 'allocated');
           }
