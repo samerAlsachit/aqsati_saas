@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { ShopApp } from '../support/app.js';
@@ -61,6 +61,8 @@ it('uninstalling removes the program but never the data', async () => {
 
 it('works again after a new installation, and the server gets every payment once', async () => {
   install(version);
+  // The worst case for the key, in the folder of a real installation (ADR-0017).
+  rmSync(path.join(userData, 'Local State'));
   await start();
   await app!.signIn('cashier');
   await app!.page.waitForSelector('.status[data-pending="2"]');

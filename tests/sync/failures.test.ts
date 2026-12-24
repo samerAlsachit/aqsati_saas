@@ -99,6 +99,26 @@ it('a refused operation in the middle does not stop the ones after it, and keeps
   await expectSameAsServer(stack, shop.id, [device], expect);
 });
 
+it('a payment on a contract that was refused is kept with its money and shown first', async () => {
+  device.onUpload = (_url, init, next) => {
+    const operation = JSON.parse(init.body as string) as { op_type: string; changes: { table: string; data: Record<string, unknown> }[] };
+    // A contract without its lines cannot be saved.
+    if (operation.op_type === 'contract.create') operation.changes = operation.changes.filter((c) => c.table !== 'contract_lines');
+    init.body = JSON.stringify(operation);
+    return next();
+  };
+  await device.offline();
+  const refused = await sellOnInstallments(shop, device);
+  await createPayment(device.ops, actor(shop.users.cashier), { contractId: refused.contractId, amount: 83_250n, cashBoxId: device.info.cashBoxId });
+  const kept = await pay(83_250n);
+  await device.sync();
+  expect(device.results.slice(-3).map((r) => [r.result, r.code])).toEqual([['rejected', 'MALFORMED'], ['rejected', 'PARENT_MISSING'], ['applied', undefined]]);
+  expect(await device.rows('SELECT id FROM payments')).toEqual([{ id: kept.paymentId }]);
+  const shown = await attention(device.ops.db);
+  expect(shown.map((r) => [r.code, r.severity])).toEqual([['PARENT_MISSING', 'high'], ['MALFORMED', 'normal']]);
+  expect(JSON.parse(shown[0]!.details)).toMatchObject({ changes: [{ table: 'payments', data: { amount_minor: 83_250 } }] });
+});
+
 it('a mistake in the server moves the operation out of the queue after five tries, and nothing is lost', async () => {
   const service = stack.app.get(PaymentsService);
   const original = service.record.bind(service);

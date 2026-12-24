@@ -94,7 +94,8 @@ export class TestDevice {
       },
       fetch: ((url: string, init: RequestInit) => this.onUpload(url, init, () => fetch(url, init))) as typeof fetch,
       onResult: (r) => this.results.push(r),
-      sync: { retryDelayMs: 200, crudUploadThrottleMs: 20, checkpointMode: 'requests', ...(options.params ? { params: options.params } : {}) },
+      // Only faster than the program. Any other option would prove something that the program does not do.
+      sync: { retryDelayMs: 200, crudUploadThrottleMs: 20, ...(options.params ? { params: options.params } : {}) },
     });
   }
 
@@ -107,17 +108,14 @@ export class TestDevice {
   async sync(timeoutMs = 30_000): Promise<void> {
     if (!this.started) await this.online();
     await waitFor(async () => (await this.ops.pendingCount()) === 0, `uploads of ${this.info.code}`, timeoutMs);
-    const signal = AbortSignal.timeout(timeoutMs);
-    for (;;) {
-      try {
-        const checkpoint = await this.db.requestCheckpoint();
-        return await checkpoint.waitForSync({ signal });
-      } catch (error) {
-        // The SDK opens its stream again, for example after a new subscription, and drops requests in flight.
-        if (signal.aborted || !String(error).includes('before retry')) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-    }
+    // A mark written after everything else. PowerSync applies changes in their order, so when the
+    // mark is on the device, all that came before it is too. The row lock keeps the numbers rising.
+    const [mark] = await serverRows<{ n: number }>(this.stack, this.info.tenantId,
+      `UPDATE branches SET name = 'mark ' || (COALESCE(substring(name FROM '^mark (\\d+)$')::int, 0) + 1) RETURNING substring(name FROM '\\d+$')::int AS n`);
+    await waitFor(async () => {
+      const [branch] = await this.rows<{ name: string }>('SELECT name FROM branches');
+      return Number(/^mark (\d+)$/.exec(branch?.name ?? '')?.[1] ?? 0) >= mark!.n;
+    }, `downloads of ${this.info.code}`, timeoutMs);
   }
 
   rows<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
