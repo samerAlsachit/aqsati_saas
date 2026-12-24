@@ -7,8 +7,9 @@
 
 | الجزء | الإصدار | ملاحظة |
 |---|---|---|
-| React / Vite | 19.x / 8.x | تطبيق المحل، راجع ADR-0016 |
-| `@powersync/web` | 2.7.2 | تطبيق المحل |
+| Electron | 45.x | تطبيق المحل، راجع ADR-0017 |
+| React / Vite | 19.x / 8.x | واجهة تطبيق المحل |
+| `@powersync/node` | 1.4.1 | تطبيق المحل، مع `better-sqlite3-multiple-ciphers` 13.2.0 |
 | Flutter / Dart | 3.50.4 / 3.14.4 | الموبايل فقط. حزمة `powersync` تحتاج Dart 3.10 فما فوق |
 | `powersync` (Dart) | 2.6.5 | `powersync_core` و `powersync_sqlcipher` موقوفتان |
 | PowerSync Service | 1.31.1 | أحدث إصدار مستقر، وليس `-next` |

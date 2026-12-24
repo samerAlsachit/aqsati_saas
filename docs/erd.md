@@ -571,7 +571,6 @@ erDiagram
 | `local_licence` | الترخيص و `max_seen_time` |
 | `local_cart` | السلة المفتوحة، حتى لا تضيع عند الإغلاق المفاجئ |
 | `file_uploads` | طابور الصور |
-| `pending_backup_state` | الويب فقط: آخر عملية كُتبت في مجلد النسخة الثانية |
 | `customer_search_fts` | فهرس البحث |
 
 `client_operations` جدول insert-only: يُرفع ولا يُحفظ محلياً بعد الرفع.
