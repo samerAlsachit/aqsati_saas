@@ -68,7 +68,28 @@
 - تعديل Sync Streams يجعل كل الأجهزة تنزّل بياناتها من جديد. لا يُنشر إلا مجمّعاً ومقصوداً (ADR-0003).
 
 ## أوامر التشغيل
-لا توجد أوامر بعد، فالمرحلة 0 وثائق فقط. تُضاف هنا في المرحلة 1 بعد تجربتها فعلياً.
+يحتاج: Node 26، و pnpm 12، و Docker Desktop. كلها جُرّبت على Windows.
+
+| الأمر | العمل |
+|---|---|
+| `pnpm install` ثم `pnpm build` | تثبيت الحزم وترجمة كل الكود. **أعد `pnpm build` بعد كل تعديل** قبل الاختبارات |
+| `pnpm dev:init` | ينشئ `infra/.env` و `.dev/` بأسرار عشوائية محلية، مرة واحدة |
+| `pnpm db:up` ثم `pnpm db:migrate` | القاعدة والـ migrations |
+| `pnpm dev:server` | الـ API وتوكنات التطوير. يبقى يعمل في نافذته، ويُشغَّل قبل `sync:up` |
+| `pnpm sync:up` | ‏PowerSync |
+| `pnpm dev:seed` | محل تجريبي جديد ورموز ربط. لا يصلح للإنتاج |
+| `pnpm stack:down` | إيقاف الحاويات. البيانات تبقى |
+| `pnpm check:repo` | قواعد هذا الملف التي تُفحص آلياً |
+| `pnpm test:unit` | بدون سيرفر، ثوانٍ |
+| `pnpm test:db` و `pnpm test:sync` | تحتاج القاعدة و PowerSync و `dev:server` |
+| `pnpm app:package:dir` ثم `pnpm test:electron` | البرنامج المغلّف، بدون سيرفر |
+| `pnpm app:package` | ملف التثبيت في `release/` |
+| `pnpm measure` | قياس محل بـ `CUSTOMERS` زبون (الافتراضي 2000) |
+
+- `test:installer` يثبّت البرنامج ويزيله فعلاً، فلا يعمل إلا في CI.
+- الاختبارات تنشئ محلاً جديداً لكل ملف، ولا تمسح القاعدة. ملف واحد: `pnpm vitest run --project sync isolation`.
+- الـ migrations المرفوعة لا تُعدّل. أي تغيير ملف جديد بعد `0001_phase1.sql`.
+- كل نص يظهر للمستخدم في `ar.json` و `ckb.json` معاً، ويفحصهما اختبار.
 
 ## الوثائق
 | الملف | المحتوى |
