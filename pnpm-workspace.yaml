@@ -4,5 +4,10 @@ packages:
   - tools/*
 
 # electron-builder cannot package pnpm's symlinked layout.
+minimumReleaseAgeExclude:
+  - vite@8.4.6
 nodeLinker: hoisted
 saveExact: true
+# Only needed for Squirrel installers, which we do not build.
+allowBuilds:
+  electron-winstaller: false

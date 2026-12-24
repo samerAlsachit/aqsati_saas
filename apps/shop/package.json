@@ -1,0 +1,36 @@
+{
+  "name": "@aqsati/shop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aqsati Online for Windows shop computers",
+  "author": "Aqsati Online",
+  "main": "out/main/index.js",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "package:dir": "electron-vite build && electron-builder --win dir --publish never",
+    "package": "electron-vite build && electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "@powersync/node": "1.4.1",
+    "better-sqlite3-multiple-ciphers": "13.2.0"
+  },
+  "devDependencies": {
+    "@aqsati/contracts": "workspace:*",
+    "@aqsati/money-core": "workspace:*",
+    "@aqsati/shop-core": "workspace:*",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "uuidv7": "1.2.1",
+    "vite": "8.4.6",
+    "zod": "4.6.7"
+  }
+}

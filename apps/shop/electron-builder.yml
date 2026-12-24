@@ -1,0 +1,36 @@
+appId: iq.aqsati.shop
+productName: Aqsati Online
+copyright: Aqsati Online
+extraMetadata: { name: aqsati-online }
+directories: { output: ../../release, buildResources: build }
+# Plain files: SQLite loads the PowerSync extension from disk, and threads load their own script.
+asar: false
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+  - '!**/*.d.ts'
+  - '!**/node_modules/@powersync/*/src/**'
+  - '!**/node_modules/@powersync/node/lib/libpowersync_*'
+  - '!**/node_modules/@powersync/node/lib/powersync_{aarch64,x86}.dll'
+  - '!**/node_modules/better-sqlite3-multiple-ciphers/{deps,src}/**'
+  - '!**/node_modules/better-sqlite3-multiple-ciphers/prebuilds/{darwin,linux,linuxmusl}-*'
+  - '!**/node_modules/better-sqlite3-multiple-ciphers/prebuilds/win32-arm64.node'
+# The native module has ready files for every platform.
+npmRebuild: false
+electronLanguages: [ar, en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  executableName: AqsatiOnline
+nsis:
+  oneClick: true
+  perMachine: false
+  shortcutName: اقساط اونلاين
+  # The database may hold payments that were never uploaded.
+  deleteAppDataOnUninstall: false
+  artifactName: AqsatiOnline-Setup-${version}.${ext}
+publish: null

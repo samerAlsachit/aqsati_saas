@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "build": "tsc -b && tsc -p tsconfig.tests.json",
+    "build": "tsc -b && tsc -p tsconfig.tests.json && pnpm --filter @aqsati/shop typecheck",
     "test:unit": "vitest run --project unit",
     "check:repo": "node tools/checks/repo.mjs",
     "dev:init": "node tools/dev/dist/init.js",
@@ -17,7 +17,14 @@
     "stack:down": "docker compose -f infra/compose.yml --profile sync down",
     "auth:dev": "node tools/dev/dist/serve-auth.js",
     "test:db": "vitest run --project db",
-    "test:sync": "vitest run --project sync"
+    "test:sync": "vitest run --project sync",
+    "dev:server": "node tools/dev/dist/serve.js",
+    "dev:seed": "node tools/dev/dist/seed-demo.js",
+    "app:dev": "pnpm --filter @aqsati/shop dev",
+    "app:package:dir": "pnpm --filter @aqsati/shop package:dir",
+    "app:package": "pnpm --filter @aqsati/shop package",
+    "test:electron": "vitest run --project electron",
+    "test:installer": "vitest run --project installer"
   },
   "devDependencies": {
     "@aqsati/api": "workspace:*",
@@ -30,6 +37,7 @@
     "@types/pg": "8.23.1",
     "fast-check": "5.0.1",
     "pg": "8.23.1",
+    "playwright-core": "1.66.1",
     "typescript": "6.0.3",
     "uuidv7": "1.2.1",
     "vitest": "5.1.2",

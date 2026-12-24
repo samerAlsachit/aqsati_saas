@@ -1,5 +1,16 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "composite": false, "noEmit": true, "module": "ESNext", "moduleResolution": "Bundler" },
-  "include": ["tests", "packages/*/test", "vitest.config.ts"]
+  "compilerOptions": {
+    "composite": false,
+    "noEmit": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true
+  },
+  "include": [
+    "tests",
+    "packages/*/test",
+    "vitest.config.ts",
+    "apps/shop/test"
+  ]
 }

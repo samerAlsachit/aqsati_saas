@@ -8,6 +8,7 @@ coverage/
 *.tsbuildinfo
 .dev/
 release/
+out/
 .env
 .env.*
 !.env.example
