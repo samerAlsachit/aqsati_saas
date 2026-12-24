@@ -1,0 +1,11 @@
+{
+  "name": "@aqsati/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./text": { "types": "./dist/text.d.ts", "default": "./dist/text.js" }
+  },
+  "dependencies": { "zod": "4.6.7" }
+}
