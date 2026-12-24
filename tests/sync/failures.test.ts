@@ -1,5 +1,5 @@
 import { PaymentsService } from '@aqsati/api/app';
-import { cancelContract, createCustomer, createPayment, updateCustomer } from '@aqsati/shop-core';
+import { attention, cancelContract, createCustomer, createPayment, queueState, resolveReview, updateCustomer } from '@aqsati/shop-core';
 import { uuidv7 } from 'uuidv7';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { contractOnServer, expectSameAsServer, reviewsOnServer, sellOnInstallments, type Sold } from '../support/scenario.js';
@@ -86,6 +86,13 @@ it('a refused operation in the middle does not stop the ones after it, and keeps
   const [refused] = await device.rows<{ code: string; payload: string }>('SELECT code, payload FROM rejected_operations');
   expect(refused!.code).toBe('APPROVAL_REQUIRED');
   expect(JSON.parse(refused!.payload)).toMatchObject({ op_type: 'contract.cancel', changes: [{ table: 'contract_events', data: { reason: 'بدون موافقة' } }, { table: 'contract_adjustments', data: { amount_minor: 998_000 } }] });
+  // What the shop sees on its screen, until a manager closes it.
+  const [shown] = await attention(device.ops.db);
+  expect(shown).toMatchObject({ subject: 'rejected', code: 'APPROVAL_REQUIRED', op_type: 'contract.cancel' });
+  expect(await queueState(device.ops.db)).toMatchObject({ pending: 0, attention: 1 });
+  await resolveReview(device.ops, actor(shop.users.manager), { subject: 'rejected', id: shown!.id, note: 'أعيد الإلغاء بموافقة المدير' });
+  await device.sync();
+  expect(await attention(device.ops.db)).toEqual([]);
   // The device takes back what it showed before the answer came.
   expect(await device.rows('SELECT id FROM contract_events')).toEqual([]);
   expect(await device.rows('SELECT id FROM customers WHERE id = ?', [customerId])).toHaveLength(1);
@@ -141,6 +148,7 @@ it('a payment by an employee who is not enrolled is saved and marked, never refu
   await device.sync();
   expect(device.results).toMatchObject([{ result: 'applied_with_review', reviews: ['ACTOR_NOT_PERMITTED'] }]);
   expect(await amounts()).toEqual([83_250]);
+  expect(await attention(device.ops.db)).toMatchObject([{ subject: 'review', code: 'ACTOR_NOT_PERMITTED' }]);
 });
 
 it('a gap in the numbers of a device opens a review', async () => {
