@@ -7,7 +7,9 @@
 
 | الجزء | الإصدار | ملاحظة |
 |---|---|---|
-| Flutter / Dart | 3.50.4 / 3.14.4 | حزمة `powersync` تحتاج Dart 3.10 فما فوق |
+| React / Vite | 19.x / 8.x | تطبيق المحل، راجع ADR-0016 |
+| `@powersync/web` | 2.7.2 | تطبيق المحل |
+| Flutter / Dart | 3.50.4 / 3.14.4 | الموبايل فقط. حزمة `powersync` تحتاج Dart 3.10 فما فوق |
 | `powersync` (Dart) | 2.6.5 | `powersync_core` و `powersync_sqlcipher` موقوفتان |
 | PowerSync Service | 1.31.1 | أحدث إصدار مستقر، وليس `-next` |
 | Node.js | 26 LTS | |
@@ -25,7 +27,7 @@
 ### اختيارات المهندس
 - **الوصول للقاعدة:** SQL migrations صريحة مع Kysely للاستعلامات. RLS والصلاحيات والـ triggers أهم عندنا من راحة ORM كامل.
 - **السيرفر:** Modular Monolith في عملية API وعملية worker من نفس الكود.
-- **حالة Flutter:** ‏Riverpod مع استعلامات SQL مباشرة عبر `powersync`. لا ORM محلي في البداية.
+- **حالة Flutter (الموبايل):** ‏Riverpod مع استعلامات SQL مباشرة عبر `powersync`. لا ORM محلي في البداية.
 - **الكردية:** السورانية (`ckb`) بالحروف العربية و RTL. هذا **افتراض** يحتاج تأكيدك.
 
 ## النتائج
