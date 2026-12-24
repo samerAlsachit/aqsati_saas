@@ -1,5 +1,6 @@
-import { createContract, createCustomer, createProduct, createPurchase } from '@aqsati/shop-core';
-import { actor, type SeededTenant, serverRows, type Stack, type TestDevice } from './stack.js';
+import { assignCollector } from '@aqsati/dev';
+import { cancelContract, createContract, createCustomer, createPayment, createProduct, createPurchase, resolveReview, reversePayment, settleEarly, updateCustomer } from '@aqsati/shop-core';
+import { actor, asTenantOwner, type SeededTenant, serverRows, type Stack, type TestDevice } from './stack.js';
 
 export interface Sold {
   customerId: string;
@@ -56,4 +57,39 @@ export async function expectSameAsServer(stack: Stack, tenantId: string, devices
     const server = (await serverRows<Record<string, unknown>>(stack, tenantId, query)).map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, /_minor$|^qty$/.test(k) ? Number(v) : v])));
     for (const device of devices) expect(await device.rows(query)).toEqual(server);
   }
+}
+
+export interface Filled extends Sold {
+  assignedCustomerId: string;
+  otherCustomerId: string;
+}
+
+/** Uses every kind of operation once, so that every table of the tenant has rows. */
+export async function fillTenant(stack: Stack, shop: SeededTenant, office: TestDevice): Promise<Filled> {
+  const owner = actor(shop.users.owner);
+  const cashBoxId = office.info.cashBoxId;
+  await office.sync();
+  const sold = await sellOnInstallments(shop, office, { months: 3, price: 300_000n, downPayment: 50_000n });
+  const first = await createPayment(office.ops, owner, { contractId: sold.contractId, amount: 100_000n, cashBoxId });
+  await reversePayment(office.ops, owner, { paymentId: first.paymentId, reason: 'خطأ', cashBoxId });
+  // More than is owed: the rest becomes the customer's credit.
+  await settleEarly(office.ops, owner, { contractId: sold.contractId, discount: 40_000n, reason: 'تسديد مبكر', cashBoxId });
+  await createPayment(office.ops, owner, { contractId: sold.contractId, amount: 25_000n, cashBoxId });
+  await updateCustomer(office.ops, owner, sold.customerId, { address: 'بغداد - الكرادة' });
+  const phoneId = await createProduct(office.ops, owner, { name: 'هاتف', cashPrice: 500_000n, currency: 'IQD', serialized: true });
+  await createPurchase(office.ops, owner, { supplier: 'مورد', lines: [{ productId: phoneId, qty: 1, unitCost: 432_100n, currency: 'IQD', serials: ['359999999999999'] }] });
+  // Refused, because the accountant may not cancel. It is kept with its data.
+  const second = await sellOnInstallments(shop, office, { months: 2, price: 200_000n, stock: 1 });
+  await cancelContract(office.ops, actor(shop.users.accountant), { contractId: second.contractId, reason: 'تجربة' });
+  // Two pieces are sold and one was bought, which opens a review.
+  await createContract(office.ops, owner, {
+    customerId: second.customerId, currency: 'IQD', lines: [{ productId: second.productId, name: 'ثلاجة', qty: 1, unitPrice: 200_000n }], downPayment: 0n, profit: 0n, months: 2, firstDueOn: '2027-01-15', cashBoxId,
+  });
+  await office.sync();
+  const [review] = await office.rows<{ id: string }>(`SELECT id FROM review_items WHERE type = 'NEGATIVE_STOCK'`);
+  await resolveReview(office.ops, owner, { subject: 'review', id: review!.id, note: 'تم' });
+  await assignCollector(stack.owner, shop.id, shop.users.collector1.id, [sold.customerId]);
+  await asTenantOwner(stack.owner, shop.id, (client) => client.query(`INSERT INTO operation_attempts VALUES ($1, gen_random_uuid(), 1, 'x', now())`, [shop.id]));
+  await office.sync();
+  return { ...sold, assignedCustomerId: sold.customerId, otherCustomerId: second.customerId };
 }

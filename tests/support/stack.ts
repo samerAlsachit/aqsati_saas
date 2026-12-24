@@ -18,6 +18,7 @@ export interface Stack {
   apiUrl: string;
   owner: pg.Pool;
   signer: DevSigner;
+  app: Awaited<ReturnType<typeof createApp>>;
   close(): Promise<void>;
 }
 
@@ -27,7 +28,7 @@ export async function startStack(): Promise<Stack> {
   await app.listen(0, '127.0.0.1');
   const { port } = app.getHttpServer().address() as AddressInfo;
   return {
-    apiUrl: `http://127.0.0.1:${port}`, owner, signer: await DevSigner.load(),
+    apiUrl: `http://127.0.0.1:${port}`, owner, signer: await DevSigner.load(), app,
     close: async () => {
       await app.close();
       await owner.end();
@@ -76,7 +77,7 @@ export class TestDevice {
     return device;
   }
 
-  async online(claims: DeviceClaims = this.info): Promise<void> {
+  async online(options: { token?: () => Promise<string>; params?: Record<string, string> } = {}): Promise<void> {
     await connect(this.ops, {
       apiUrl: this.stack.apiUrl,
       powersyncUrl: env.powersyncUrl,
@@ -85,12 +86,13 @@ export class TestDevice {
           this.tokensAsked++;
           const forced = this.nextToken;
           this.nextToken = null;
-          return forced && !fresh ? forced : this.stack.signer.signDevice(claims);
+          if (options.token) return options.token();
+          return forced && !fresh ? forced : this.stack.signer.signDevice(this.info);
         },
       },
       fetch: ((url: string, init: RequestInit) => this.onUpload(url, init, () => fetch(url, init))) as typeof fetch,
       onResult: (r) => this.results.push(r),
-      sync: { retryDelayMs: 200, crudUploadThrottleMs: 20, checkpointMode: 'requests' },
+      sync: { retryDelayMs: 200, crudUploadThrottleMs: 20, checkpointMode: 'requests', ...(options.params ? { params: options.params } : {}) },
     });
   }
 

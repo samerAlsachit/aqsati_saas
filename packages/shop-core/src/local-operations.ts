@@ -27,6 +27,8 @@ export class LocalOperationError extends Error {
   }
 }
 
+const MAX_CHANGES = 5000;
+
 /** The part of a local transaction that an operation may use. */
 export class OperationTx {
   readonly changes: Change[] = [];
@@ -124,6 +126,8 @@ export class LocalOperations {
 
       const operation = new OperationTx(tx, device, actor, new Date(now).toISOString());
       const result = await build(operation);
+      // Far below the server's body limit. A request the server cannot read would stop the queue.
+      if (operation.changes.length > MAX_CHANGES) throw new LocalOperationError('OPERATION_TOO_LARGE');
       // The server applies the same rules. A mistake must fail here, before anything is saved or printed.
       parseChanges(type, operation.changes.map((c) => ({ ...c, data: c.data ?? {} })));
 

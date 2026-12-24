@@ -20,6 +20,7 @@ const SEARCH_VERSION = 1;
 export async function openLocalDatabase(options: OpenOptions): Promise<LocalDatabase> {
   if (!/^[0-9a-f]{64}$/.test(options.key)) throw new Error('the database key must be 256 bits in hex');
   const url = options.workerUrl ?? new URL('./worker.js', import.meta.url);
+  const workers: Worker[] = [];
   const db = new PowerSyncDatabase({
     schema: shopSchema,
     ...(options.logger ? { logger: options.logger } : {}),
@@ -29,7 +30,11 @@ export async function openLocalDatabase(options: OpenOptions): Promise<LocalData
       // The shop computers have little memory. The defaults keep 50 MB in each of 6 connections.
       readWorkerCount: 2,
       cacheSizeKb: 16 * 1024,
-      openWorker: (_file, workerOptions) => new Worker(url, { ...workerOptions, workerData: { key: options.key } }),
+      openWorker: (_file, workerOptions) => {
+        const worker = new Worker(url, { ...workerOptions, workerData: { key: options.key } });
+        workers.push(worker);
+        return worker;
+      },
     },
   });
   try {
@@ -39,7 +44,8 @@ export async function openLocalDatabase(options: OpenOptions): Promise<LocalData
     await buildSearchIndex(db);
     return db;
   } catch (error) {
-    await db.close().catch(() => undefined);
+    // A failed open leaves the SDK without connections to close, and its thread would hold the file.
+    await Promise.all(workers.map((worker) => worker.terminate()));
     throw error;
   }
 }
