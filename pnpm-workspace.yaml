@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+# electron-builder cannot package pnpm's symlinked layout.
+nodeLinker: hoisted
+saveExact: true

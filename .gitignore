@@ -5,6 +5,9 @@ build/
 .next/
 coverage/
 *.log
+*.tsbuildinfo
+.dev/
+release/
 .env
 .env.*
 !.env.example

@@ -1,0 +1,18 @@
+{
+  "comment": "installments are [seq, amount, allocated, adjusted]; parts are [seq, amount]",
+  "payments": [
+    { "name": "one full installment", "installments": [[1, 83250, 0, 0], [2, 83250, 0, 0]], "amount": 83250, "parts": [[1, 83250]], "credit": 0 },
+    { "name": "partial payment", "installments": [[1, 83250, 0, 0], [2, 83250, 0, 0]], "amount": 50000, "parts": [[1, 50000]], "credit": 0 },
+    { "name": "second payment moves 50,000 to the next installment", "installments": [[1, 83250, 50000, 0], [2, 83250, 0, 0]], "amount": 83250, "parts": [[1, 33250], [2, 50000]], "credit": 0 },
+    { "name": "down payment is filled first", "installments": [[1, 100000, 0, 0], [0, 200000, 0, 0]], "amount": 250000, "parts": [[0, 200000], [1, 50000]], "credit": 0 },
+    { "name": "excess becomes credit", "installments": [[1, 1000, 0, 0]], "amount": 1500, "parts": [[1, 1000]], "credit": 500 },
+    { "name": "fully paid contract", "installments": [[1, 1000, 1000, 0]], "amount": 250, "parts": [], "credit": 250 },
+    { "name": "discounted installments are not filled", "installments": [[1, 1000, 1000, 0], [2, 1000, 250, 750]], "amount": 500, "parts": [], "credit": 500 },
+    { "name": "gap left by a reversal is filled first", "installments": [[1, 1000, 0, 0], [2, 1000, 1000, 0], [3, 1000, 0, 0]], "amount": 1250, "parts": [[1, 1000], [3, 250]], "credit": 0 }
+  ],
+  "adjustments": [
+    { "name": "last installment first", "installments": [[1, 1000, 0, 0], [2, 1000, 0, 0], [3, 1000, 0, 0]], "amount": 1500, "parts": [[3, 1000], [2, 500]], "unabsorbed": 0 },
+    { "name": "only the unpaid part", "installments": [[1, 1000, 1000, 0], [2, 1000, 400, 0]], "amount": 600, "parts": [[2, 600]], "unabsorbed": 0 },
+    { "name": "more than what is left", "installments": [[1, 1000, 750, 0]], "amount": 1000, "parts": [[1, 250]], "unabsorbed": 750 }
+  ]
+}

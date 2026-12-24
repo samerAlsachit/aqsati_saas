@@ -1,0 +1,21 @@
+{
+  "valid": [
+    { "name": "binding example from the specification", "remaining": 1000000, "months": 12, "currency": "IQD", "regular": 83250, "last": 84250 },
+    { "name": "usd rounds to whole dollars", "remaining": 100000, "months": 12, "currency": "USD", "regular": 8300, "last": 8700 },
+    { "name": "remaining is not a multiple of the unit", "remaining": 1000100, "months": 3, "currency": "IQD", "regular": 333250, "last": 333600 },
+    { "name": "single month takes everything", "remaining": 500000, "months": 1, "currency": "IQD", "regular": null, "last": 500000 },
+    { "name": "single month below the unit", "remaining": 100, "months": 1, "currency": "IQD", "regular": null, "last": 100 },
+    { "name": "exact division", "remaining": 1200000, "months": 12, "currency": "IQD", "regular": 100000, "last": 100000 },
+    { "name": "last installment can be much larger", "remaining": 2999, "months": 6, "currency": "IQD", "regular": 250, "last": 1749 },
+    { "name": "usd cents stay in the last installment", "remaining": 100050, "months": 3, "currency": "USD", "regular": 33300, "last": 33450 },
+    { "name": "largest allowed amount", "remaining": 10000000000000, "months": 120, "currency": "IQD", "regular": 83333333250, "last": 83333343250 }
+  ],
+  "errors": [
+    { "name": "installment below the unit", "remaining": 2000, "months": 12, "currency": "IQD", "error": "INSTALLMENT_BELOW_UNIT" },
+    { "name": "zero remaining", "remaining": 0, "months": 12, "currency": "IQD", "error": "AMOUNT_NOT_POSITIVE" },
+    { "name": "negative remaining", "remaining": -250, "months": 1, "currency": "IQD", "error": "AMOUNT_NOT_POSITIVE" },
+    { "name": "no months", "remaining": 1000, "months": 0, "currency": "IQD", "error": "MONTHS_OUT_OF_RANGE" },
+    { "name": "too many months", "remaining": 1000000, "months": 121, "currency": "IQD", "error": "MONTHS_OUT_OF_RANGE" },
+    { "name": "above the largest amount", "remaining": 10000000000001, "months": 12, "currency": "IQD", "error": "AMOUNT_OUT_OF_RANGE" }
+  ]
+}
