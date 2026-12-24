@@ -4,7 +4,20 @@
   "private": true,
   "type": "module",
   "description": "Development and test only: local secrets, seed data and a stand-in for the phase 2 login. Never deployed.",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "dependencies": { "jose": "6.3.1", "pg": "8.23.1", "uuidv7": "1.2.1" },
-  "devDependencies": { "@types/pg": "8.23.1" }
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@aqsati/api": "workspace:*",
+    "@aqsati/shop-core": "workspace:*",
+    "jose": "6.3.1",
+    "pg": "8.23.1",
+    "uuidv7": "1.2.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
 }

@@ -60,12 +60,12 @@ export async function seedTenant(pool: pg.Pool, name = 'محل تجريبي'): P
       return { id: userId, role };
     };
     const users = {
-      owner: await user('owner', 'صاحب المحل', 'owner'),
-      manager: await user('manager', 'المدير', 'manager'),
-      cashier: await user('cashier', 'الكاشير', 'cashier'),
-      collector1: await user('collector1', 'المحصل الأول', 'collector'),
-      collector2: await user('collector2', 'المحصل الثاني', 'collector'),
-      accountant: await user('accountant', 'المحاسب', 'accountant'),
+      owner: await user('owner', 'أبو علي', 'owner'),
+      manager: await user('manager', 'حيدر جبار', 'manager'),
+      cashier: await user('cashier', 'زينب ناصر', 'cashier'),
+      collector1: await user('collector1', 'مصطفى كريم', 'collector'),
+      collector2: await user('collector2', 'كاروان ئازاد', 'collector'),
+      accountant: await user('accountant', 'سارة فاضل', 'accountant'),
     };
 
     const device = async (code: string, profile: 'shop' | 'collector', enrolled: SeededUser[], canHoldCosts = false): Promise<SeededDevice> => {

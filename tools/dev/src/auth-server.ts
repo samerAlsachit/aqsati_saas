@@ -30,6 +30,7 @@ export function startAuthServer(signer: DevSigner, port: number, options: { host
   });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, options.host ?? '0.0.0.0', () => resolve(server));
+    // Docker Desktop reaches the loopback address of the host. Docker on Linux does not.
+    server.listen(port, options.host ?? (process.platform === 'linux' ? '0.0.0.0' : '127.0.0.1'), () => resolve(server));
   });
 }
