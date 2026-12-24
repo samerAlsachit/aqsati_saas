@@ -1,0 +1,33 @@
+# ADR-0001: المكدس والإصدارات
+
+## السياق
+المواصفات تحدد التقنيات وتطلب أحدث إصدار مستقر بعد مراجعة المصادر الرسمية. فُحصت الإصدارات يوم 2026-12-24.
+
+## القرار
+
+| الجزء | الإصدار | ملاحظة |
+|---|---|---|
+| Flutter / Dart | 3.50.4 / 3.14.4 | حزمة `powersync` تحتاج Dart 3.10 فما فوق |
+| `powersync` (Dart) | 2.6.5 | `powersync_core` و `powersync_sqlcipher` موقوفتان |
+| PowerSync Service | 1.31.1 | أحدث إصدار مستقر، وليس `-next` |
+| Node.js | 26 LTS | |
+| NestJS | 12.x | |
+| Next.js | 16.x | |
+| TypeScript | **6.0.x** | وليس 7.1: ‏NestJS CLI 12.1 يعتمد `~6.0.2`، وأدواته تحتاج decorator metadata |
+| PostgreSQL | **18.x** | وليس 19: أعلى إصدار في اختبارات PowerSync الرسمية هو 18 |
+| Redis | 8.x | للـ BullMQ فقط |
+| BullMQ | 6.x | |
+| pnpm | 12.x | workspaces للـ TypeScript |
+| تخزين الملفات | SeaweedFS | مستودع MinIO مؤرشف منذ نيسان 2026، راجع ADR-0013 |
+
+الأرقام الدقيقة تُثبَّت في lockfiles في المرحلة 1.
+
+### اختيارات المهندس
+- **الوصول للقاعدة:** SQL migrations صريحة مع Kysely للاستعلامات. RLS والصلاحيات والـ triggers أهم عندنا من راحة ORM كامل.
+- **السيرفر:** Modular Monolith في عملية API وعملية worker من نفس الكود.
+- **حالة Flutter:** ‏Riverpod مع استعلامات SQL مباشرة عبر `powersync`. لا ORM محلي في البداية.
+- **الكردية:** السورانية (`ckb`) بالحروف العربية و RTL. هذا **افتراض** يحتاج تأكيدك.
+
+## النتائج
+- Flutter لا يحتوي ترجمة مدمجة لعناصره بالكردية. نقيّم حزمة `flutter_kurdish_localization` أو نكتب delegates خاصة بنا في المرحلة 2.
+- ترقية TypeScript 7 و PostgreSQL 19 مؤجلة إلى أن تدعمهما الأدوات المذكورة.
