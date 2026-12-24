@@ -136,7 +136,8 @@ it('parameters sent by the client change nothing', async () => {
 it('a token without a tenant receives nothing, and a token signed by someone else is refused', async () => {
   const empty = await open({ ...b.shop1, deviceId: uuidv7() });
   await empty.online({ token: () => stack.signer.sign(uuidv7(), {}) });
-  await empty.sync();
+  // The complete first download. PowerSync does not always confirm a checkpoint request to a client without any bucket.
+  await empty.db.waitForFirstSync(AbortSignal.timeout(30_000));
   expect((await empty.rows<{ n: number }>('SELECT count(*) AS n FROM ps_oplog'))[0]!.n).toBe(0);
 
   const thief = await open({ ...b.shop1, deviceId: uuidv7() });

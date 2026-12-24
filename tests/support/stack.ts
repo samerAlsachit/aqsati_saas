@@ -54,6 +54,7 @@ export class TestDevice {
   /** Added to the real clock. */
   clockSkewMs = 0;
   nextToken: string | null = null;
+  private started = false;
 
   private constructor(
     private readonly stack: Stack,
@@ -78,6 +79,7 @@ export class TestDevice {
   }
 
   async online(options: { token?: () => Promise<string>; params?: Record<string, string> } = {}): Promise<void> {
+    this.started = true;
     await connect(this.ops, {
       apiUrl: this.stack.apiUrl,
       powersyncUrl: env.powersyncUrl,
@@ -97,15 +99,24 @@ export class TestDevice {
   }
 
   async offline(): Promise<void> {
+    this.started = false;
     await this.db.disconnect();
   }
 
   /** Uploads everything and waits until this device has everything the server has now. */
   async sync(timeoutMs = 30_000): Promise<void> {
-    if (!this.db.connected && !this.db.connecting) await this.online();
+    if (!this.started) await this.online();
     await waitFor(async () => (await this.ops.pendingCount()) === 0, `uploads of ${this.info.code}`, timeoutMs);
-    const checkpoint = await this.db.requestCheckpoint();
-    await checkpoint.waitForSync({ signal: AbortSignal.timeout(timeoutMs) });
+    const signal = AbortSignal.timeout(timeoutMs);
+    for (;;) {
+      try {
+        const checkpoint = await this.db.requestCheckpoint();
+        return await checkpoint.waitForSync({ signal });
+      } catch (error) {
+        // The SDK opens its stream again, for example after a new subscription, and drops requests in flight.
+        if (signal.aborted || !String(error).includes('before retry')) throw error;
+      }
+    }
   }
 
   rows<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
