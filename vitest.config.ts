@@ -11,6 +11,10 @@ export default defineConfig({
       { extends: true, test: { name: 'unit', include: ['packages/*/test/**/*.test.ts', 'apps/*/test/unit/**/*.test.ts'] } },
       { extends: true, test: { name: 'db', include: ['tests/db/**/*.test.ts'], ...server } },
       { extends: true, test: { name: 'sync', include: ['tests/sync/**/*.test.ts'], ...server } },
+      // Needs `pnpm app:package:dir`. The tests of one file follow each other.
+      { extends: true, test: { name: 'electron', include: ['tests/electron/**/*.test.ts'], testTimeout: 90_000, hookTimeout: 60_000 } },
+      // Installs the program for the current user, so it runs only on GitHub's computers.
+      { extends: true, test: { name: 'installer', include: ['tests/installer/**/*.test.ts'], testTimeout: 180_000, hookTimeout: 60_000 } },
     ],
   },
 });

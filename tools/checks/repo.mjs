@@ -10,6 +10,9 @@ const rules = [
   { name: 'browser storage for data', files: /apps\/shop\/src\//, pattern: /\b(localStorage|sessionStorage|indexedDB)\b/ },
   { name: 'publication for all tables', files: /\.sql$/, pattern: /FOR\s+ALL\s+TABLES/i },
   { name: 'client-controlled parameter in sync streams', files: /sync-config\.yaml$/, pattern: /(subscription|connection)\.parameter/ },
+  { name: 'text outside the translation files', files: /apps\/shop\/src\/.*\.(tsx?|html|css)$/, pattern: /[\u0600-\u06FF]/ },
+  // Everything else goes through LocalOperations, so nothing is saved without its operation.
+  { name: 'local write outside LocalOperations', files: /(apps\/shop\/src|packages\/shop-core\/src(?!\/(local-operations|database)\.ts))\/.*\.tsx?$/, pattern: /\b(INSERT (OR \w+ )?INTO|UPDATE \w+ SET|DELETE FROM|REPLACE INTO)\b/ },
   { name: 'unfinished marker', files: /\.(tsx?|mjs|sql|ya?ml)$/, pattern: /\b(TODO|FIXME|XXX)\b/ },
 ];
 
