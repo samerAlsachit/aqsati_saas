@@ -1,0 +1,48 @@
+# Development and test stack. Only what phase 1 needs, small enough for a 2 GB Docker VM.
+name: aqsati
+services:
+  postgres:
+    image: postgres:18-alpine
+    command:
+      - postgres
+      - -cwal_level=logical
+      - -cmax_slot_wal_keep_size=1GB
+      - -cshared_buffers=64MB
+      - -cmax_connections=60
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run pnpm dev:init first}
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD}
+      APP_API_PASSWORD: ${APP_API_PASSWORD}
+      POWERSYNC_REPL_PASSWORD: ${POWERSYNC_REPL_PASSWORD}
+      POWERSYNC_STORAGE_PASSWORD: ${POWERSYNC_STORAGE_PASSWORD}
+    ports: ['127.0.0.1:${POSTGRES_PORT:-55432}:5432']
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U app_owner -d aqsati']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
+  powersync:
+    image: journeyapps/powersync-service:1.31.1
+    command: ['start', '-r', 'unified']
+    # Started after the migrations, because the publication must exist first.
+    profiles: ['sync']
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      NODE_OPTIONS: --max-old-space-size=384
+      PS_SOURCE_URI: postgresql://powersync_repl:${POWERSYNC_REPL_PASSWORD}@postgres:5432/aqsati
+      PS_STORAGE_URI: postgresql://powersync_storage:${POWERSYNC_STORAGE_PASSWORD}@postgres:5432/powersync_storage
+      PS_JWKS_URI: ${POWERSYNC_JWKS_URI:-http://host.docker.internal:56060/jwks}
+    extra_hosts: ['host.docker.internal:host-gateway']
+    ports: ['127.0.0.1:${POWERSYNC_PORT:-58080}:8080']
+    volumes: ['./powersync:/config:ro']
+    mem_limit: 640m
+
+volumes:
+  postgres:

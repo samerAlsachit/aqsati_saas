@@ -1,0 +1,83 @@
+# Every deployed change makes every device download its data again (ADR-0003).
+# Every query must be bound to a signed claim (ADR-0009). tools/checks verifies it.
+config:
+  edition: 3
+  storage_version: 2
+  timestamp_max_precision: milliseconds
+
+streams:
+  shop_data:
+    auto_subscribe: true
+    queries:
+      - SELECT id, tenant_id, code, name FROM branches WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT id, tenant_id, branch_id, code, profile, status FROM devices WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT id, tenant_id, display_name, role, active FROM users WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM cash_boxes WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM customers WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM customer_phones WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM collector_assignments WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM entity_changes WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM products WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM product_units WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM purchases WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM purchase_lines WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM stock_movements WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM stock_snapshots WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contracts WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contract_lines WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM installments WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contract_events WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contract_adjustments WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM adjustment_allocations WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM payments WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM payment_allocations WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM customer_credit_entries WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM installment_balances WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM contract_balances WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM rejected_operations WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM review_items WHERE tenant_id = auth.parameter('shop_tenant_id')
+      - SELECT * FROM review_resolutions WHERE tenant_id = auth.parameter('shop_tenant_id')
+
+  shop_costs:
+    auto_subscribe: true
+    query: SELECT * FROM purchase_line_costs WHERE tenant_id = auth.parameter('cost_tenant_id')
+
+  shop_pins:
+    auto_subscribe: true
+    query: SELECT * FROM device_users WHERE device_id = auth.user_id() AND tenant_id = auth.parameter('shop_tenant_id')
+
+  collector_customers:
+    auto_subscribe: true
+    with:
+      mine: SELECT customer_id FROM collector_assignments WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id') AND active = true
+    queries:
+      - SELECT * FROM customers WHERE id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM customer_phones WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contracts WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contract_lines WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM installments WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contract_events WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contract_adjustments WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM adjustment_allocations WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM payments WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM payment_allocations WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM customer_credit_entries WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM installment_balances WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM contract_balances WHERE customer_id IN mine AND tenant_id = auth.parameter('collector_tenant_id')
+
+  collector_own:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM cash_boxes WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM payments WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM rejected_operations WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM review_items WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT * FROM review_resolutions WHERE collector_user_id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')
+
+  collector_device:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM device_users WHERE device_id = auth.user_id() AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT id, tenant_id, branch_id, code, profile, status FROM devices WHERE id = auth.user_id() AND tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT id, tenant_id, code, name FROM branches WHERE tenant_id = auth.parameter('collector_tenant_id')
+      - SELECT id, tenant_id, display_name, role, active FROM users WHERE id = auth.parameter('collector_user_id') AND tenant_id = auth.parameter('collector_tenant_id')

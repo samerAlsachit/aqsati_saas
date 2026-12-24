@@ -1,0 +1,23 @@
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_SOURCE_URI
+      # Private Docker network only.
+      sslmode: disable
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_URI
+  sslmode: disable
+port: 8080
+sync_config:
+  path: sync-config.yaml
+client_auth:
+  jwks_uri: !env PS_JWKS_URI
+  audience: ['aqsati-sync']
+api:
+  parameters:
+    # ADR-0010: a collector has up to 800 customers, one bucket each.
+    max_buckets_per_connection: 2000
+    max_parameter_query_results: 2000
+telemetry:
+  disable_telemetry_sharing: true
